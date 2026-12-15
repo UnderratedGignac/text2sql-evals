@@ -48,9 +48,13 @@ one sample per question, reasoning switched off, and go through OpenRouter.
 
 ## Test sets
 
-- **BIRD Mini-Dev (SQLite)**: 500 questions over 11 databases. Split by a fixed seed, stratified
-  by difficulty: 100 dev / 400 test. The BIRD evidence hint is included in the prompt, as in
-  BIRD's standard setting.
+- **BIRD Mini-Dev (SQLite), 2026 update**: 500 questions over 11 databases, from the Hugging Face
+  dataset `birdsql/bird_mini_dev` pinned to commit `5b256b5…`
+  ([`bird_sources.toml`](src/text2sql_evals/adapters/bird_sources.toml)). **Its difficulty mix is
+  460 challenging / 32 moderate / 8 simple.** BIRD's own README still shows the older 30 / 50 / 20
+  split, so scores here are not comparable with results on the earlier Mini-Dev release. Split by a
+  fixed seed, stratified by difficulty: 100 dev / 400 test. The BIRD evidence hint is included in
+  the prompt, as in BIRD's standard setting.
 - **Payments** (this repository, MIT): a synthetic payments and claims database built by a
   seeded generator ([`generator.py`](src/text2sql_evals/payments/generator.py)), with deliberate
   dirt: NULL categories, three currencies, reversed payments, refunds, billing mismatches. 50
@@ -84,13 +88,10 @@ Prompts are tuned on the dev split only. Published numbers come from the test sp
   answered correctly are now wrong. Hosted models are not fully deterministic even at
   temperature 0, so the threshold is in questions, not points. The gate runs S1 from
   `setups.gemini.toml` (`gemma-4-26b-a4b-it` through the Gemini API; its free tier is enough).
-  *Calibration (2026-12-15): three S1 runs on the slice; a case is correct in the baseline when
-  it was right in at least 2 of 3 runs (24 of 50). Accuracy was 55 / 60 / 55% on the 40 payments
-  cases and 20 / 20 / 20% on the 10 BIRD cases. Four cases flipped between runs and two runs
-  differed by 2 to 4 questions. Measured against the majority baseline, a run lost at most 1
-  baseline-correct case (1, 0, 0), so the threshold of 2 is tight and can raise a false alarm;
-  pass a higher `--max-regressions` if it does. The baseline was calibrated on the draft payments
-  gold queries: recalibrate it if the review changes any of them.*
+  *The baseline is not calibrated yet. A first calibration (2026-12-15) was discarded: it was built
+  while empty and truncated model replies were being scored as wrong answers (fixed in
+  `e9d545c`). Until `baselines/ci.json` exists the gate is skipped. Calibrate it with the fixed
+  harness, after the payments gold queries are reviewed.*
 
 ## Limitations
 
