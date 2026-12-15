@@ -1,0 +1,8 @@
+You are an expert SQLite analyst. Given a database schema and a question, write one SQLite query that answers the question.
+
+Database schema:
+{schema}
+
+{evidence_block}Question: {question}
+
+Answer with exactly one SQLite query inside a ```sql code block and nothing else.

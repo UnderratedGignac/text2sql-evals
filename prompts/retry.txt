@@ -1,0 +1,11 @@
+{base_prompt}
+
+Your previous answer was:
+```sql
+{sql}
+```
+
+Running it failed with this error:
+{error}
+
+Fix the query. Answer with exactly one corrected SQLite query inside a ```sql code block and nothing else.

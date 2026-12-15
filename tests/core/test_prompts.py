@@ -1,0 +1,109 @@
+from pathlib import Path
+
+from text2sql_evals.core.prompts import extract_sql, render_prompt, render_retry, schema_to_text
+from text2sql_evals.core.types import Column, DbSchema, Table
+
+PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
+
+
+def test_extract_strips_think_and_fence():
+    text = "<think>use t</think>\n```sql\nSELECT a FROM t;\n```"
+    assert extract_sql(text) == "SELECT a FROM t"
+
+
+def test_extract_takes_last_fenced_block():
+    text = "First try:\n```sql\nSELECT 1\n```\nBetter:\n```sql\nSELECT 2;\n```"
+    assert extract_sql(text) == "SELECT 2"
+
+
+def test_extract_from_prose():
+    assert extract_sql("Here you go: SELECT 1;") == "SELECT 1"
+
+
+def test_extract_with_query_in_plain_fence():
+    text = "```\nWITH c AS (SELECT 1) SELECT * FROM c\n```"
+    assert extract_sql(text) == "WITH c AS (SELECT 1) SELECT * FROM c"
+
+
+def test_extract_no_sql_is_empty():
+    assert extract_sql("I cannot answer that question.") == ""
+    assert extract_sql("") == ""
+
+
+def test_extract_ignores_sql_inside_think():
+    text = "<think>maybe SELECT 99 FROM nowhere</think>\nSELECT 1 FROM t"
+    assert extract_sql(text) == "SELECT 1 FROM t"
+
+
+def test_extract_lone_closing_think_tag():
+    assert extract_sql("reasoning with SELECT 7 inside</think>\nSELECT 1;") == "SELECT 1"
+
+
+def test_extract_unclosed_fence_from_truncated_reply():
+    assert extract_sql("```sql\nSELECT a FROM t") == "SELECT a FROM t"
+
+
+def test_extract_prose_word_with_is_not_a_cte():
+    assert extract_sql("A query with a join: SELECT 1 FROM t") == "SELECT 1 FROM t"
+
+
+def test_extract_keeps_inner_semicolons_strips_trailing():
+    assert extract_sql("```sql\nSELECT 'a;b';;\n```") == "SELECT 'a;b'"
+
+
+def test_render_prompt_without_evidence_has_no_hint():
+    out = render_prompt("{schema}\n{evidence_block}Q: {question}", "CREATE TABLE t(a)", "why?", "")
+    assert "Hint:" not in out
+    assert out == "CREATE TABLE t(a)\nQ: why?"
+
+
+def test_render_prompt_evidence_appears_once():
+    out = render_prompt("{schema}\n{evidence_block}Q: {question}", "S", "why?", "a means b")
+    assert out.count("Hint: a means b") == 1
+    assert out.count("a means b") == 1
+
+
+def test_render_prompt_does_not_reinterpret_placeholders_in_values():
+    out = render_prompt("{schema}|{question}", "S{question}", "Q", "")
+    assert out == "S{question}|Q"
+
+
+def test_render_retry_fills_all_placeholders():
+    template = "{base_prompt}\nSQL: {sql}\nERR: {error}"
+    out = render_retry(template, "BASE", "SELECT x", "no such column: x")
+    assert out == "BASE\nSQL: SELECT x\nERR: no such column: x"
+
+
+def test_schema_to_text_lists_ddl_then_samples():
+    schema = DbSchema(
+        db_id="shop",
+        tables=(
+            Table(
+                name="items",
+                ddl="CREATE TABLE items (id INTEGER, name TEXT)",
+                columns=(
+                    Column("id", "INTEGER", ()),
+                    Column("name", "TEXT", ("Blue Pen", "Red Pen")),
+                ),
+            ),
+            Table(name="t2", ddl="CREATE TABLE t2 (x INT)", columns=(Column("x", "INT", ()),)),
+        ),
+    )
+    text = schema_to_text(schema)
+    assert "CREATE TABLE items (id INTEGER, name TEXT)" in text
+    assert "-- samples: name: Blue Pen, Red Pen" in text
+    assert "-- samples: id" not in text
+    assert (
+        text.index("CREATE TABLE items")
+        < text.index("-- samples: name")
+        < text.index("CREATE TABLE t2")
+    )
+
+
+def test_shipped_templates_have_their_placeholders():
+    base = (PROMPTS / "base.txt").read_text(encoding="utf-8")
+    for placeholder in ("{schema}", "{question}", "{evidence_block}"):
+        assert base.count(placeholder) == 1
+    retry = (PROMPTS / "retry.txt").read_text(encoding="utf-8")
+    for placeholder in ("{base_prompt}", "{sql}", "{error}"):
+        assert retry.count(placeholder) == 1
