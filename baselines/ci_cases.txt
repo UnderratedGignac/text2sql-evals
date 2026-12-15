@@ -1,6 +1,7 @@
 # CI regression slice: 40 payments test cases + 10 BIRD test cases from the smallest databases.
 # Read by `t2s run --ids-file` and `t2s download --ids-file`; a run keeps only the ids of its own set.
-# PENDING: the 10 `bird-<id>` lines cannot be chosen until `t2s download` has fetched BIRD Mini-Dev.
+# BIRD ids: every non-challenging test case of student_club, superhero and toxicology (the three
+# smallest databases) plus the first challenging test case of each; chosen 2026-12-15.
 # Dev cases are never listed here.
 pay-002
 pay-003
@@ -42,3 +43,13 @@ pay-047
 pay-048
 pay-049
 pay-050
+bird-295
+bird-296
+bird-297
+bird-332
+bird-333
+bird-336
+bird-338
+bird-468
+bird-469
+bird-474

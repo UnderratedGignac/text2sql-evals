@@ -19,6 +19,15 @@ def test_slice_contains_every_payments_test_case_exactly_once():
     assert len(slice_ids()) == len(set(slice_ids()))
 
 
+def test_slice_has_ten_distinct_bird_test_ids_from_small_databases():
+    import re
+
+    birds = [i for i in slice_ids() if i.startswith("bird-")]
+    assert len(birds) == 10
+    assert all(re.fullmatch(r"bird-\d+", i) for i in birds)
+    assert len(set(birds)) == 10
+
+
 def test_slice_never_includes_a_dev_case():
     dev = {c.id for c in JsonlCaseRepository(REPO / "data").load("payments") if c.split == "dev"}
     assert dev.isdisjoint(slice_ids())
