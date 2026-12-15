@@ -73,7 +73,6 @@ class OpenAICompatClient:
             "messages": [{"role": "user", "content": prompt}],
             "temperature": self._temperature,
             "max_tokens": self._max_tokens,
-            "usage": {"include": True},  # OpenRouter needs this to return cost; others ignore it
         }
         delay = _BACKOFF_START_S
         last_reason = "unknown"

@@ -14,6 +14,12 @@ def test_free_setups_only_name_free_models_at_zero_price():
         assert setup.api_key_env == "OPENROUTER_API_KEY"
 
 
+def test_openrouter_setups_ask_for_usage_accounting_through_extra_body():
+    for name in ("setups.toml", "setups.free.toml"):
+        for setup in load_setups(REPO / name).values():
+            assert setup.extra_body["usage"] == {"include": True}, name
+
+
 def test_free_setups_keep_the_same_pipelines_and_prompts_as_the_paid_ones():
     paid = load_setups(REPO / "setups.toml")
     free = load_setups(REPO / "setups.free.toml")

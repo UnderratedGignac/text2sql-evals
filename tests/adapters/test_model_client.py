@@ -61,7 +61,8 @@ def test_request_shape():
     assert body["model"] == "qwen/test-7b"
     assert body["temperature"] == 0
     assert body["messages"] == [{"role": "user", "content": "write sql"}]
-    assert body["usage"] == {"include": True}
+    # Strict providers (Gemini) reject unknown fields: provider options come only from extra_body.
+    assert set(body) == {"model", "messages", "temperature", "max_tokens"}
 
 
 def test_cost_computed_from_prices_when_provider_gives_none():

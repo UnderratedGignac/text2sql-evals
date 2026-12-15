@@ -26,7 +26,7 @@ template = "prompts/base.txt"
 price_in_per_m = 0.0
 price_out_per_m = 0.0
 use_evidence = true
-extra_body = { reasoning = { enabled = false } }
+extra_body = { reasoning = { enabled = false }, usage = { include = true } }
 
 [S2]
 model = "google/gemma-4-26b-a4b-it:free"
@@ -37,7 +37,7 @@ template = "prompts/base.txt"
 price_in_per_m = 0.0
 price_out_per_m = 0.0
 use_evidence = true
-extra_body = { reasoning = { enabled = false } }
+extra_body = { reasoning = { enabled = false }, usage = { include = true } }
 
 [S3]
 model = "google/gemma-4-26b-a4b-it:free"
@@ -49,4 +49,4 @@ retry_template = "prompts/retry.txt"
 price_in_per_m = 0.0
 price_out_per_m = 0.0
 use_evidence = true
-extra_body = { reasoning = { enabled = false } }
+extra_body = { reasoning = { enabled = false }, usage = { include = true } }
