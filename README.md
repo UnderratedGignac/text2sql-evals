@@ -82,8 +82,15 @@ Prompts are tuned on the dev split only. Published numbers come from the test sp
 - **CI regression gate**: on pull requests with an API key available, the cheapest setup runs
   a fixed 50-question slice and fails if more than 2 questions that the committed baseline
   answered correctly are now wrong. Hosted models are not fully deterministic even at
-  temperature 0, so the threshold is in questions, not points. *The baseline is not yet
-  calibrated; until `baselines/ci.json` exists the gate is skipped.*
+  temperature 0, so the threshold is in questions, not points. The gate runs S1 from
+  `setups.gemini.toml` (`gemma-4-26b-a4b-it` through the Gemini API; its free tier is enough).
+  *Calibration (2026-12-15): three S1 runs on the slice; a case is correct in the baseline when
+  it was right in at least 2 of 3 runs (24 of 50). Accuracy was 55 / 60 / 55% on the 40 payments
+  cases and 20 / 20 / 20% on the 10 BIRD cases. Four cases flipped between runs and two runs
+  differed by 2 to 4 questions. Measured against the majority baseline, a run lost at most 1
+  baseline-correct case (1, 0, 0), so the threshold of 2 is tight and can raise a false alarm;
+  pass a higher `--max-regressions` if it does. The baseline was calibrated on the draft payments
+  gold queries: recalibrate it if the review changes any of them.*
 
 ## Limitations
 

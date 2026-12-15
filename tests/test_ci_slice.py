@@ -28,6 +28,14 @@ def test_slice_has_ten_distinct_bird_test_ids_from_small_databases():
     assert len(set(birds)) == 10
 
 
+def test_baseline_covers_exactly_the_slice():
+    import json
+
+    baseline = json.loads((REPO / "baselines" / "ci.json").read_text(encoding="utf-8"))
+    assert set(baseline) == set(slice_ids())
+    assert all(isinstance(v, bool) for v in baseline.values())
+
+
 def test_slice_never_includes_a_dev_case():
     dev = {c.id for c in JsonlCaseRepository(REPO / "data").load("payments") if c.split == "dev"}
     assert dev.isdisjoint(slice_ids())
@@ -39,12 +47,12 @@ def test_workflow_runs_tests_on_both_pythons_and_gates_on_the_baseline():
     assert "ubuntu-latest" in text
     assert "uv run ruff check" in text and "uv run pytest" in text
     assert "t2s gate" in text and "baselines/ci.json" in text
-    assert "OPENROUTER_API_KEY" in text
+    assert "GEMINI_API_KEY" in text and "--setups setups.gemini.toml" in text
 
 
 def test_workflow_never_prints_the_key_and_only_passes_it_through_a_secret():
     text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "secrets.OPENROUTER_API_KEY" in text
+    assert "secrets.GEMINI_API_KEY" in text
     assert "echo $OPENROUTER_API_KEY" not in text
     assert "echo ${{ secrets" not in text
 

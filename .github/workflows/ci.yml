@@ -32,19 +32,20 @@ jobs:
     steps:
       - id: check
         env:
-          KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           if [ -n "$KEY" ]; then echo "has_key=true" >> "$GITHUB_OUTPUT"; else echo "has_key=false" >> "$GITHUB_OUTPUT"; fi
 
-  # Regression gate: the cheapest setup (S1) on a fixed 50-question slice, compared with the
-  # committed baseline. Under 5 minutes and about one cent per run.
+  # Regression gate: the small-model setup (S1, Gemma on the free Gemini tier) on a fixed
+  # 50-question slice, compared with the committed baseline. The free tier answers 429/503 now
+  # and then, so each run is repeated once: the second pass resumes only the cases left pending.
   eval-gate:
     needs: check-secret
     if: needs.check-secret.outputs.has_key == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -78,7 +79,11 @@ jobs:
         run: uv run t2s build-payments-db
       - if: steps.baseline.outputs.present == 'true'
         run: |
-          uv run t2s run --setup S1 --set payments --split test --ids-file baselines/ci_cases.txt --run-dir runs/ci-payments
-          uv run t2s run --setup S1 --set bird --split test --ids-file baselines/ci_cases.txt --run-dir runs/ci-bird
+          for set in payments bird; do
+            for pass in 1 2; do
+              uv run t2s run --setup S1 --setups setups.gemini.toml --set "$set" --split test \
+                --ids-file baselines/ci_cases.txt --workers 2 --run-dir "runs/ci-$set" && break
+            done
+          done
       - if: steps.baseline.outputs.present == 'true'
         run: uv run t2s gate runs/ci-payments runs/ci-bird --baseline baselines/ci.json
