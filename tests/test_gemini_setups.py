@@ -20,6 +20,8 @@ def test_small_setups_use_gemma_which_is_free_only_and_rejects_a_reasoning_param
         assert setup.model == "gemma-4-26b-a4b-it"
         assert setup.price_in_per_m == 0 and setup.price_out_per_m == 0
         assert setup.extra_body == {}  # a real call returned HTTP 400 for reasoning_effort
+        # Gemma writes its reasoning inline; 1024 tokens ended bird-0 mid-<thought> (length).
+        assert setup.max_tokens >= 8192
 
 
 def test_strong_setup_uses_flash_lite_with_the_minimal_thinking_level():

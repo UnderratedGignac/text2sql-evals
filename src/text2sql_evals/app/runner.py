@@ -32,7 +32,10 @@ def _evaluate(case: Case, pipeline: Pipeline, executor: SqlExecutor) -> Outcome:
 
     prediction = pipeline.predict(case)
     guard_reason = check_sql(prediction.sql)
-    if guard_reason is not None:
+    truncated = guard_reason == "empty" and prediction.usage.finish_reason == "length"
+    if truncated:
+        rows, error, timed_out = None, "truncated: reply reached max_tokens before any SQL", False
+    elif guard_reason is not None:
         rows, error, timed_out = None, f"guard: {guard_reason}", False
     else:
         result = executor.execute(case.db_id, prediction.sql)
@@ -42,7 +45,9 @@ def _evaluate(case: Case, pipeline: Pipeline, executor: SqlExecutor) -> Outcome:
     correct = valid and results_match(gold.rows, rows)
     failure = None
     if not correct:
-        failure = classify_failure(case.gold_sql, prediction.sql, error, timed_out, guard_reason)
+        failure = classify_failure(
+            case.gold_sql, prediction.sql, error, timed_out, guard_reason, truncated=truncated
+        )
     return Outcome(
         case_id=case.id,
         difficulty=case.difficulty,

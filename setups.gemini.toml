@@ -26,6 +26,7 @@ template = "prompts/base.txt"
 price_in_per_m = 0.0
 price_out_per_m = 0.0
 use_evidence = true
+max_tokens = 8192
 
 [S2]
 model = "gemma-4-26b-a4b-it"
@@ -36,6 +37,7 @@ template = "prompts/base.txt"
 price_in_per_m = 0.0
 price_out_per_m = 0.0
 use_evidence = true
+max_tokens = 8192
 
 [S3]
 model = "gemma-4-26b-a4b-it"
@@ -47,6 +49,7 @@ retry_template = "prompts/retry.txt"
 price_in_per_m = 0.0
 price_out_per_m = 0.0
 use_evidence = true
+max_tokens = 8192
 
 [S4]
 model = "gemini-3.1-flash-lite"

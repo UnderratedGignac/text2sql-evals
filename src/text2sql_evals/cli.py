@@ -80,6 +80,7 @@ def _build_model(cfg: SetupConfig, args: argparse.Namespace) -> ModelClient:
         price_in_per_m=cfg.price_in_per_m,
         price_out_per_m=cfg.price_out_per_m,
         extra_body=cfg.extra_body,
+        max_tokens=cfg.max_tokens,
     )
     if args.no_cache:
         return client
@@ -104,6 +105,7 @@ def _run_config(cfg: SetupConfig, args: argparse.Namespace, n_cases: int) -> dic
         "n_cases": n_cases,
         "use_evidence": cfg.use_evidence,
         "extra_body": cfg.extra_body,
+        "max_tokens": cfg.max_tokens,
         "price_in_per_m": cfg.price_in_per_m,
         "price_out_per_m": cfg.price_out_per_m,
         "temperature": 0.0,

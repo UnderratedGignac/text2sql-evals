@@ -26,9 +26,16 @@ class ResponseCache:
             for line in path.read_text(encoding="utf-8").splitlines():
                 try:
                     row = json.loads(line)
+                    if not row["text"].strip():
+                        continue  # an empty reply is never a valid cached answer
                     self._entries[row["key"]] = (
                         row["text"],
-                        Usage(row["prompt_tokens"], row["completion_tokens"], row["cost_usd"]),
+                        Usage(
+                            row["prompt_tokens"],
+                            row["completion_tokens"],
+                            row["cost_usd"],
+                            row.get("finish_reason", ""),
+                        ),
                     )
                 except (ValueError, KeyError, TypeError):
                     continue  # a truncated or corrupt line is skipped, not fatal
@@ -38,12 +45,15 @@ class ResponseCache:
             return self._entries.get(key)
 
     def put(self, key: str, text: str, usage: Usage) -> None:
+        if not text.strip():
+            return
         row = {
             "key": key,
             "text": text,
             "prompt_tokens": usage.prompt_tokens,
             "completion_tokens": usage.completion_tokens,
             "cost_usd": usage.cost_usd,
+            "finish_reason": usage.finish_reason,
         }
         with self._lock:
             self._path.parent.mkdir(parents=True, exist_ok=True)

@@ -239,3 +239,83 @@ def test_extra_body_is_merged_into_the_request():
     make_client(handler, extra_body={"reasoning": {"enabled": False}}).complete("p")
     assert seen[0]["reasoning"] == {"enabled": False}
     assert seen[0]["temperature"] == 0  # the harness's own fields are not overridden
+
+
+# ---- empty and truncated replies --------------------------------------------------------------
+
+
+def reply(text, usage=None, finish_reason="stop"):
+    usage = usage if usage is not None else {"prompt_tokens": 100, "completion_tokens": 10}
+    choice = {"message": {"content": text}, "finish_reason": finish_reason}
+    return httpx.Response(200, json={"choices": [choice], "usage": usage})
+
+
+@pytest.mark.parametrize("blank", ["", "  \n", None])
+def test_blank_reply_is_retried_then_fails_instead_of_returning_empty_text(blank):
+    calls, sleeps = [], []
+
+    def handler(request):
+        calls.append(1)
+        return reply(blank)
+
+    with pytest.raises(ModelCallFailed, match="empty reply"):
+        make_client(handler, sleeps).complete("p")
+    assert len(calls) == 6 and len(sleeps) == 5
+
+
+def test_blank_reply_followed_by_a_real_one_returns_the_real_one():
+    replies = iter([reply(""), reply("SELECT 1")])
+    text, _ = make_client(lambda request: next(replies)).complete("p")
+    assert text == "SELECT 1"
+
+
+def test_thinking_tokens_missing_from_completion_tokens_are_taken_from_the_total():
+    usage_json = {"prompt_tokens": 2549, "completion_tokens": 0, "total_tokens": 3570}
+    _, usage = make_client(lambda r: reply("<thought>cut", usage_json, "length")).complete("p")
+    assert usage.completion_tokens == 1021
+    assert usage.cost_usd == pytest.approx(2549 * 0.1 / 1e6 + 1021 * 0.2 / 1e6)
+
+
+def test_finish_reason_is_recorded_on_the_usage():
+    _, usage = make_client(lambda r: reply("SELECT 1", finish_reason="length")).complete("p")
+    assert usage.finish_reason == "length"
+    _, usage = make_client(lambda r: ok_response()).complete("p")
+    assert usage.finish_reason == ""
+
+
+def test_max_tokens_is_configurable():
+    seen = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        return ok_response()
+
+    make_client(handler, max_tokens=4096).complete("p")
+    assert seen[0]["max_tokens"] == 4096
+
+
+def test_cache_never_stores_a_blank_reply(tmp_path):
+    path = tmp_path / "c.jsonl"
+    cache = ResponseCache(path)
+    cache.put("k", "  \n", Usage(1, 0, 0.0))
+    assert cache.get("k") is None
+    assert not path.exists() or path.read_text(encoding="utf-8") == ""
+
+
+def test_cache_drops_blank_replies_it_already_holds(tmp_path):
+    path = tmp_path / "c.jsonl"
+    rows = [
+        {"key": "blank", "text": "", "prompt_tokens": 1, "completion_tokens": 0, "cost_usd": 0.0},
+        {"key": "good", "text": "SELECT 1", "prompt_tokens": 1, "completion_tokens": 1,
+         "cost_usd": 0.0},
+    ]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    cache = ResponseCache(path)
+    assert cache.get("blank") is None
+    assert cache.get("good") == ("SELECT 1", Usage(1, 1, 0.0))
+
+
+def test_cache_keeps_the_finish_reason(tmp_path):
+    path = tmp_path / "c.jsonl"
+    ResponseCache(path).put("k", "text", Usage(1, 2, 0.5, "length"))
+    assert ResponseCache(path).get("k") == ("text", Usage(1, 2, 0.5, "length"))

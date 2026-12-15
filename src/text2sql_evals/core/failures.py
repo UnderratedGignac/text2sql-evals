@@ -14,6 +14,7 @@ CATEGORIES = (
     "unknown_column",
     "timeout",
     "guard_rejected",
+    "truncated",
     "wrong_table",
     "wrong_join",
     "wrong_filter",
@@ -82,8 +83,11 @@ def classify_failure(
     exec_error: str | None,
     timed_out: bool,
     guard_reason: str | None,
+    truncated: bool = False,
 ) -> str:
     """Return exactly one category from ``CATEGORIES`` for a wrong prediction."""
+    if truncated:  # the reply hit max_tokens before any SQL: a budget problem, not a rule breach
+        return "truncated"
     if guard_reason:
         return "guard_rejected"
     if timed_out:

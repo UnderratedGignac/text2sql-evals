@@ -73,3 +73,11 @@ def test_cte_names_are_not_tables():
     gold = "WITH c AS (SELECT a FROM t) SELECT a FROM c"
     pred = "WITH d AS (SELECT a FROM t) SELECT a FROM d"
     assert classify(gold, pred) != "wrong_table"
+
+
+def test_truncated_reply_is_its_own_category():
+    from text2sql_evals.core.failures import CATEGORIES
+
+    assert "truncated" in CATEGORIES
+    result = classify_failure("SELECT 1", "", "guard: empty", False, "empty", truncated=True)
+    assert result == "truncated"

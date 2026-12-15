@@ -176,3 +176,18 @@ def test_four_workers_give_the_same_outcomes_as_one(executor, tmp_path):
     assert sorted(one.load_outcomes(), key=lambda o: o.case_id) == sorted(
         four.load_outcomes(), key=lambda o: o.case_id
     )
+
+
+def test_reply_cut_off_by_max_tokens_is_scored_as_truncated_not_as_a_guard_rejection(
+    executor, tmp_path
+):
+    class Truncating:
+        def predict(self, case):
+            return Prediction("", "<thought>never finished", Usage(10, 1024, 0.0, "length"), 0.5, 1)
+
+    store = FileRunStore(tmp_path / "run")
+    run_eval([make_case("a")], Truncating(), executor, store, workers=1)
+    outcome = by_id(store)["a"]
+    assert not outcome.correct
+    assert outcome.failure == "truncated"
+    assert outcome.error.startswith("truncated")

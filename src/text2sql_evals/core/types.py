@@ -23,6 +23,7 @@ class Usage:
     prompt_tokens: int
     completion_tokens: int
     cost_usd: float
+    finish_reason: str = ""  # the provider's stop reason ("stop", "length", ...); "" if unknown
 
 
 @dataclass(frozen=True)

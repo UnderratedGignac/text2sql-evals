@@ -232,3 +232,10 @@ def test_shipped_setups_match_the_spec_and_the_budget():
         550 * (3000 * s.price_in_per_m + 200 * s.price_out_per_m) / 1e6 for s in setups.values()
     )
     assert total < 5.0
+
+
+def test_max_tokens_defaults_to_1024_and_can_be_set_per_setup(tmp_path):
+    toml = SAMPLE_TOML.replace('use_evidence = false', 'use_evidence = false\nmax_tokens = 8192')
+    setups = load_setups(write_setups(tmp_path, toml))
+    assert setups["S1"].max_tokens == 1024
+    assert setups["S3"].max_tokens == 8192

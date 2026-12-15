@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import time
 from collections.abc import Callable
+from dataclasses import replace
 
 import httpx
 
@@ -105,14 +106,24 @@ class OpenAICompatClient:
             raise ModelCallFailed(f"model {self._model}: HTTP {status}: {response.text[:200]}")
         try:
             data = response.json()
-            text = data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
         except (ValueError, KeyError, IndexError, TypeError):
             raise _Retry("malformed or error response body") from None
-        return text, self._usage(data.get("usage") or {})
+        if not text.strip():
+            # A blocked or empty answer is a provider failure, never a wrong answer.
+            raise _Retry("empty reply")
+        stop = choice.get("finish_reason")
+        usage = self._usage(data.get("usage") or {})
+        return text, replace(usage, finish_reason=stop if isinstance(stop, str) else "")
 
     def _usage(self, usage: dict) -> Usage:
         prompt_tokens = int(usage.get("prompt_tokens") or 0)
         completion_tokens = int(usage.get("completion_tokens") or 0)
+        # Some providers (Gemma on the Gemini API) leave reasoning tokens out of completion_tokens
+        # but count them in total_tokens; they are generated text all the same.
+        total_tokens = int(usage.get("total_tokens") or 0)
+        completion_tokens = max(completion_tokens, total_tokens - prompt_tokens)
         cost = usage.get("cost")
         if not isinstance(cost, int | float):
             cost = (

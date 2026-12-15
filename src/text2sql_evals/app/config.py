@@ -32,6 +32,7 @@ class SetupConfig:
     price_out_per_m: float
     use_evidence: bool = True
     extra_body: dict = field(default_factory=dict)
+    max_tokens: int = 1024
 
 
 def load_setups(path: Path) -> dict[str, SetupConfig]:
@@ -64,5 +65,6 @@ def load_setups(path: Path) -> dict[str, SetupConfig]:
             price_out_per_m=float(entry["price_out_per_m"]),
             use_evidence=bool(entry.get("use_evidence", True)),
             extra_body=dict(entry.get("extra_body", {})),
+            max_tokens=int(entry.get("max_tokens", 1024)),
         )
     return setups
