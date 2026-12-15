@@ -1,0 +1,11 @@
+data/bird/
+data/payments/*.sqlite
+runs/
+.cache/
+.env
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.superpowers/
