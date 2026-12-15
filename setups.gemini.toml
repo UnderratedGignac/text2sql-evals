@@ -1,50 +1,60 @@
-# Gemini setups: S1-S3 on one Gemini model through Google's OpenAI-compatible endpoint.
+# Gemini API setups through Google's OpenAI-compatible endpoint.
 # Use with `t2s run --setups setups.gemini.toml`. The key is read from the GEMINI_API_KEY
 # environment variable only; it never appears in this file, run folders or caches.
 #
-# Checked against ai.google.dev/gemini-api/docs/pricing on 2026-12-15: gemini-3.8-flash is free of
-# charge on the free tier (a project with billing enabled pays the paid tier instead).
-# The prices below are that paid-tier rate (USD per million tokens, through 2026-12-31), so a
-# report shows an upper bound; on a free-tier key the real cost is 0.
+# Checked with real calls and ai.google.dev/gemini-api/docs/pricing on 2026-12-15:
+#   S1-S3  gemma-4-26b-a4b-it   a small open model (about 4B active parameters). Free tier only:
+#                               the pricing page lists no paid tier, so it can never be billed.
+#                               It rejects `reasoning_effort` (HTTP 400) and writes its reasoning
+#                               inline as <thought>...</thought>, which extract_sql strips.
+#   S4     gemini-3.1-flash-lite  free on the free tier; $0.25 in / $1.50 out per million tokens on a
+#                               billed project, which is the rate listed below (an upper bound).
+#                               `minimal` is its lowest thinking level; thinking tokens count as output.
+# The bigger gemini-3.5 / 3.7 / 3.8 flash models answered 503 "high demand" or timed out on the same
+# day, so they are not used. Swap S4's model id when they are available.
 #
-# This is NOT the small model of setups.toml: it is Google's "most intelligent Flash" model, so
-# these results are not comparable with the planned S1-S4 table. Keep them out of the headline table.
-#
-# Gemini 3 models cannot turn thinking off. `reasoning_effort = "minimal"` is the lowest level
-# (https://ai.google.dev/gemini-api/docs/openai, "Thinking"); thinking tokens still count as output.
+# These are not the models of setups.toml, so the numbers are not comparable with that table.
 #
 # `template` / `retry_template` are paths relative to this file.
 
 [S1]
-model = "gemini-3.8-flash"
+model = "gemma-4-26b-a4b-it"
 base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 api_key_env = "GEMINI_API_KEY"
 pipeline = "full"
 template = "prompts/base.txt"
-price_in_per_m = 0.75
-price_out_per_m = 3.75
+price_in_per_m = 0.0
+price_out_per_m = 0.0
 use_evidence = true
-extra_body = { reasoning_effort = "minimal" }
 
 [S2]
-model = "gemini-3.8-flash"
+model = "gemma-4-26b-a4b-it"
 base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 api_key_env = "GEMINI_API_KEY"
 pipeline = "linked"
 template = "prompts/base.txt"
-price_in_per_m = 0.75
-price_out_per_m = 3.75
+price_in_per_m = 0.0
+price_out_per_m = 0.0
 use_evidence = true
-extra_body = { reasoning_effort = "minimal" }
 
 [S3]
-model = "gemini-3.8-flash"
+model = "gemma-4-26b-a4b-it"
 base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 api_key_env = "GEMINI_API_KEY"
 pipeline = "linked_retry"
 template = "prompts/base.txt"
 retry_template = "prompts/retry.txt"
-price_in_per_m = 0.75
-price_out_per_m = 3.75
+price_in_per_m = 0.0
+price_out_per_m = 0.0
+use_evidence = true
+
+[S4]
+model = "gemini-3.1-flash-lite"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "GEMINI_API_KEY"
+pipeline = "full"
+template = "prompts/base.txt"
+price_in_per_m = 0.25
+price_out_per_m = 1.5
 use_evidence = true
 extra_body = { reasoning_effort = "minimal" }

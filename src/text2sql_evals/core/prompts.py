@@ -6,9 +6,11 @@ import re
 
 from text2sql_evals.core.types import DbSchema
 
-_THINK_BLOCK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
-_THINK_OPEN_UNCLOSED = re.compile(r"<think>.*\Z", re.DOTALL | re.IGNORECASE)
-_THINK_LONE_CLOSE = re.compile(r"\A.*?</think>", re.DOTALL | re.IGNORECASE)
+# Reasoning shown inline: <think> (Qwen, DeepSeek) or <thought> (Gemma).
+_TAG = r"(?:think|thought)"
+_THINK_BLOCK = re.compile(rf"<{_TAG}>.*?</{_TAG}>", re.DOTALL | re.IGNORECASE)
+_THINK_OPEN_UNCLOSED = re.compile(rf"<{_TAG}>.*\Z", re.DOTALL | re.IGNORECASE)
+_THINK_LONE_CLOSE = re.compile(rf"\A.*?</{_TAG}>", re.DOTALL | re.IGNORECASE)
 # A closed fence, or an unclosed one at the end of the text (truncated reply).
 _FENCE = re.compile(r"```[ \t]*\w*[ \t]*\r?\n(.*?)(?:```|\Z)", re.DOTALL)
 # SELECT, or WITH followed by `name AS` (so the prose word "with" does not start a query).

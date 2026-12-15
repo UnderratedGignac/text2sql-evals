@@ -107,3 +107,14 @@ def test_shipped_templates_have_their_placeholders():
     retry = (PROMPTS / "retry.txt").read_text(encoding="utf-8")
     for placeholder in ("{base_prompt}", "{sql}", "{error}"):
         assert retry.count(placeholder) == 1
+
+
+def test_extract_ignores_sql_inside_thought_tags():
+    # Gemma returns its reasoning inline as <thought>...</thought> before the answer.
+    text = "<thought>maybe SELECT 99 FROM nowhere</thought>SELECT 1 FROM t"
+    assert extract_sql(text) == "SELECT 1 FROM t"
+
+
+def test_extract_drops_an_unclosed_thought_block():
+    text = "SELECT 2 FROM t\n<thought>should I add LIMIT? SELECT 3"
+    assert extract_sql(text) == "SELECT 2 FROM t"
