@@ -295,3 +295,18 @@ def test_download_fails_loudly_when_a_database_is_missing_from_the_zip(tmp_path)
             transport=httpx.MockTransport(Server(questions, databases)),
             dev_total=1,
         )
+
+
+def test_download_can_extract_only_the_databases_a_slice_needs(tmp_path):
+    questions, databases = jsonl_bytes(), make_zip(tmp_path)
+    dest = tmp_path / "bird"
+    download_bird(
+        dest,
+        sources=sources_for(questions, databases),
+        transport=httpx.MockTransport(Server(questions, databases)),
+        dev_total=1,
+        only_ids={"bird-0"},
+    )
+    assert bird_db_path(dest)("shop").exists()
+    assert not bird_db_path(dest)("zoo").exists()
+    assert len(JsonlCaseRepository(tmp_path).load("bird")) == 3  # every case is still listed

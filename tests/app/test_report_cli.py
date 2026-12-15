@@ -470,3 +470,19 @@ def test_the_entry_point_exists():
         .count('t2s = "text2sql_evals.cli:main"')
         == 1
     )
+
+
+def test_download_command_forwards_the_slice_ids(tmp_path, monkeypatch, capsys):
+    seen = {}
+
+    def fake_download(dest, **kwargs):
+        seen["dest"], seen["only_ids"] = dest, kwargs.get("only_ids")
+        write_cases_jsonl(dest / "cases.jsonl", [make_case("bird-0", set_name="bird")])
+
+    monkeypatch.setattr("text2sql_evals.cli.download_bird", fake_download)
+    ids = tmp_path / "ids.txt"
+    ids.write_text("bird-0\n# comment\npay-001\n", encoding="utf-8")
+    assert main(["download", "--data-root", str(tmp_path), "--ids-file", str(ids)]) == 0
+    assert seen["dest"] == tmp_path / "bird"
+    assert seen["only_ids"] == {"bird-0", "pay-001"}
+    assert "1 cases" in capsys.readouterr().out

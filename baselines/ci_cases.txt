@@ -1,0 +1,44 @@
+# CI regression slice: 40 payments test cases + 10 BIRD test cases from the smallest databases.
+# Read by `t2s run --ids-file` and `t2s download --ids-file`; a run keeps only the ids of its own set.
+# PENDING: the 10 `bird-<id>` lines cannot be chosen until `t2s download` has fetched BIRD Mini-Dev.
+# Dev cases are never listed here.
+pay-002
+pay-003
+pay-004
+pay-005
+pay-007
+pay-008
+pay-009
+pay-011
+pay-012
+pay-013
+pay-014
+pay-015
+pay-016
+pay-020
+pay-021
+pay-022
+pay-023
+pay-024
+pay-025
+pay-026
+pay-027
+pay-028
+pay-029
+pay-030
+pay-031
+pay-032
+pay-034
+pay-035
+pay-036
+pay-037
+pay-039
+pay-040
+pay-043
+pay-044
+pay-045
+pay-046
+pay-047
+pay-048
+pay-049
+pay-050

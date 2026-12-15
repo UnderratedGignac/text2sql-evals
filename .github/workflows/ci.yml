@@ -1,0 +1,84 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Every push and PR: lint and unit/integration tests. No network, no API key.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --python ${{ matrix.python-version }}
+      - run: uv run ruff check
+      - run: uv run pytest
+
+  # A job-level `if` cannot read secrets, so a tiny job turns "is the key set?" into an output.
+  # Fork PRs get no secrets, so they skip the paid eval instead of failing.
+  check-secret:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      has_key: ${{ steps.check.outputs.has_key }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "has_key=true" >> "$GITHUB_OUTPUT"; else echo "has_key=false" >> "$GITHUB_OUTPUT"; fi
+
+  # Regression gate: the cheapest setup (S1) on a fixed 50-question slice, compared with the
+  # committed baseline. Under 5 minutes and about one cent per run.
+  eval-gate:
+    needs: check-secret
+    if: needs.check-secret.outputs.has_key == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --python 3.13
+
+      - id: baseline
+        run: |
+          if [ -f baselines/ci.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No baselines/ci.json yet: skipping the eval gate."; fi
+
+      # Only the BIRD databases the slice uses are cached (a few MB, not the whole archive).
+      - id: bird-cache
+        if: steps.baseline.outputs.present == 'true'
+        uses: actions/cache@v4
+        with:
+          path: data/bird
+          key: bird-slice-${{ hashFiles('src/text2sql_evals/adapters/bird_sources.toml', 'baselines/ci_cases.txt') }}
+      - if: steps.baseline.outputs.present == 'true' && steps.bird-cache.outputs.cache-hit != 'true'
+        run: |
+          uv run t2s download --ids-file baselines/ci_cases.txt
+          rm -rf data/bird/_downloads
+
+      # Model replies are cached too, so a rerun of unchanged prompts is free and stable.
+      - if: steps.baseline.outputs.present == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: responses-${{ github.sha }}
+          restore-keys: responses-
+
+      - if: steps.baseline.outputs.present == 'true'
+        run: uv run t2s build-payments-db
+      - if: steps.baseline.outputs.present == 'true'
+        run: |
+          uv run t2s run --setup S1 --set payments --split test --ids-file baselines/ci_cases.txt --run-dir runs/ci-payments
+          uv run t2s run --setup S1 --set bird --split test --ids-file baselines/ci_cases.txt --run-dir runs/ci-bird
+      - if: steps.baseline.outputs.present == 'true'
+        run: uv run t2s gate runs/ci-payments runs/ci-bird --baseline baselines/ci.json

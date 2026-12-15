@@ -208,10 +208,13 @@ def download_bird(
     transport: httpx.BaseTransport | None = None,
     dev_total: int = 100,
     seed: int = 7,
+    only_ids: set[str] | None = None,
 ) -> None:
     """Fetch and verify the questions and databases, then write ``dest/cases.jsonl`` and the DBs.
 
     Nothing is written to ``dest`` (beyond the verified downloads) unless both files verify.
+    ``only_ids`` limits which databases are extracted to those the listed cases use (every case
+    is still written to ``cases.jsonl``), so CI can cache a few megabytes instead of the lot.
     """
     sources = sources or load_sources()
     folder = dest / "_downloads"
@@ -223,7 +226,7 @@ def download_bird(
     records = [json.loads(line) for line in lines if line.strip()]
     cases = assign_splits(convert_bird(records), dev_total=dev_total, seed=seed)
 
-    wanted = {c.db_id for c in cases}
+    wanted = {c.db_id for c in cases if only_ids is None or c.id in only_ids}
     with zipfile.ZipFile(databases) as archive:
         found = _extract_databases(archive, dest, wanted)
     if wanted - found:

@@ -274,8 +274,9 @@ def _cmd_export_bird(args: argparse.Namespace) -> int:
 
 def _cmd_download(args: argparse.Namespace) -> int:
     dest = args.dest or args.data_root / "bird"
+    only_ids = _read_ids(args.ids_file) if args.ids_file else None
     try:
-        download_bird(dest)
+        download_bird(dest, only_ids=only_ids)
     except (ChecksumMismatch, FileNotFoundError, httpx.HTTPError) as exc:
         _err(f"error: {exc}")
         return EXIT_FAILED
@@ -301,6 +302,7 @@ def _parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("download", parents=[common], help="fetch BIRD Mini-Dev (verified)")
     p.add_argument("--dest", type=Path, help="default: <data-root>/bird")
+    p.add_argument("--ids-file", type=Path, help="extract only the databases these cases use")
 
     p = sub.add_parser("build-payments-db", parents=[common], help="build the synthetic database")
     p.add_argument("--out", type=Path, help="default: <data-root>/payments/payments.sqlite")
