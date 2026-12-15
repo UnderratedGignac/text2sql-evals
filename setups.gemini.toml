@@ -1,0 +1,50 @@
+# Gemini setups: S1-S3 on one Gemini model through Google's OpenAI-compatible endpoint.
+# Use with `t2s run --setups setups.gemini.toml`. The key is read from the GEMINI_API_KEY
+# environment variable only; it never appears in this file, run folders or caches.
+#
+# Checked against ai.google.dev/gemini-api/docs/pricing on 2026-12-15: gemini-3.8-flash is free of
+# charge on the free tier (a project with billing enabled pays the paid tier instead).
+# The prices below are that paid-tier rate (USD per million tokens, through 2026-12-31), so a
+# report shows an upper bound; on a free-tier key the real cost is 0.
+#
+# This is NOT the small model of setups.toml: it is Google's "most intelligent Flash" model, so
+# these results are not comparable with the planned S1-S4 table. Keep them out of the headline table.
+#
+# Gemini 3 models cannot turn thinking off. `reasoning_effort = "minimal"` is the lowest level
+# (https://ai.google.dev/gemini-api/docs/openai, "Thinking"); thinking tokens still count as output.
+#
+# `template` / `retry_template` are paths relative to this file.
+
+[S1]
+model = "gemini-3.8-flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "GEMINI_API_KEY"
+pipeline = "full"
+template = "prompts/base.txt"
+price_in_per_m = 0.75
+price_out_per_m = 3.75
+use_evidence = true
+extra_body = { reasoning_effort = "minimal" }
+
+[S2]
+model = "gemini-3.8-flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "GEMINI_API_KEY"
+pipeline = "linked"
+template = "prompts/base.txt"
+price_in_per_m = 0.75
+price_out_per_m = 3.75
+use_evidence = true
+extra_body = { reasoning_effort = "minimal" }
+
+[S3]
+model = "gemini-3.8-flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "GEMINI_API_KEY"
+pipeline = "linked_retry"
+template = "prompts/base.txt"
+retry_template = "prompts/retry.txt"
+price_in_per_m = 0.75
+price_out_per_m = 3.75
+use_evidence = true
+extra_body = { reasoning_effort = "minimal" }
