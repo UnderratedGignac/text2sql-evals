@@ -1,0 +1,25 @@
+# Where BIRD Mini-Dev (SQLite) comes from. BIRD is CC BY-SA 4.0: the data is downloaded on the
+# user's machine by `t2s download` and is never committed to this repository.
+#
+# Checked 2026-12-15 against the bird-bench/mini_dev README and the Hugging Face dataset card.
+#
+# Digests: every digest that is filled in must match, and so must size_bytes. sha256 = "" means
+# "not pinned yet": the first verified download logs the computed sha256 so it can be pinned here.
+
+# The 500 questions (question_id 0-499, evidence, gold SQL, difficulty). The URL is pinned to a
+# dataset commit; the sha256 is the one published in the dataset's own data/manifest.json.
+[questions]
+url = "https://huggingface.co/datasets/birdsql/bird_mini_dev/resolve/5b256b5a9c17478f06ed6912612e9a14d17065c8/data/mini_dev_sqlite.jsonl"
+filename = "mini_dev_sqlite.jsonl"
+size_bytes = 471159
+sha256 = "926af2a0d1b47e5d0d15a7aa8a34d4721007f4550a881555b6a89496b54a2606"
+md5 = ""
+
+# The original BIRD dev databases. The Mini-Dev README says the SQLite version of Mini-Dev uses
+# these. size and md5 come from the server's Content-Length and Content-MD5 headers.
+[databases]
+url = "https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip"
+filename = "dev.zip"
+size_bytes = 346207293
+sha256 = ""
+md5 = "04b4af221c9186361f09b16abfd917ec"
