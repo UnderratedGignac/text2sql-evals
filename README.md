@@ -13,6 +13,11 @@ The harness is built and tested (`uv run pytest`). **The first full runs have no
 yet**, so the results table below is empty on purpose. Nothing here is a claim until a run folder
 backs it.
 
+Two alternative setups files exist for people without a paid key: `setups.free.toml` (an
+OpenRouter `:free` model, 50 requests per day) and `setups.gemini.toml` (a Gemini model through
+Google's OpenAI-compatible endpoint). Both use different models from `setups.toml`, so their
+numbers are not comparable with the table below. Neither has been run yet.
+
 ## Results
 
 | Setup | Set | Accuracy (95% CI) | Simple | Moderate | Challenging | Valid SQL | p50 / p95 latency | Cost /100 q | Total cost |
