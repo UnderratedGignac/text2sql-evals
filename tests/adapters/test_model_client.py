@@ -226,3 +226,15 @@ def test_cache_never_stores_the_prompt_or_key(tmp_path):
     content = path.read_text(encoding="utf-8")
     assert "secret prompt text" not in content
     assert SECRET not in content
+
+
+def test_extra_body_is_merged_into_the_request():
+    seen = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        return ok_response()
+
+    make_client(handler, extra_body={"reasoning": {"enabled": False}}).complete("p")
+    assert seen[0]["reasoning"] == {"enabled": False}
+    assert seen[0]["temperature"] == 0  # the harness's own fields are not overridden

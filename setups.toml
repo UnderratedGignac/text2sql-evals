@@ -1,0 +1,71 @@
+# Model setups for the four-way comparison (spec section 5.2).
+#
+# Model ids and prices were checked against the public OpenRouter model list
+# (https://openrouter.ai/api/v1/models) on 2026-12-15. Prices are USD per million tokens.
+# Re-check them before a paid run: OpenRouter changes both without notice.
+#
+# Cost estimate for one full run of a setup over all 550 cases (500 BIRD + 50 payments),
+# assuming a generous ~3,000 prompt tokens + ~200 output tokens per case:
+#     550 * (3000 * price_in + 200 * price_out) / 1e6
+#   S1  qwen/qwen3.5-9b           0.075 in / 0.111 out  ->  about $0.14
+#   S2  same model, linked schema (prompts are shorter, so this is an upper bound) -> $0.14
+#   S3  same model, plus about 20% extra calls for retries                        -> $0.17
+#   S4  deepseek/deepseek-v3.2    0.28 in / 0.42 out    ->  about $0.51
+#   Sum over the four setups: about $0.96, far under the $5 budget even with the
+#   prompt-tuning runs on the dev split.
+# tests/test_storage_config.py re-checks this budget from the prices below.
+#
+# `extra_body` is merged into every request. Reasoning is switched off so the comparison
+# measures the prompt pipeline, not hidden thinking tokens, and so cost and latency stay predictable.
+# Both models list `reasoning` among their supported parameters on OpenRouter.
+#
+# `template` / `retry_template` are paths relative to this file.
+
+# S1: small Qwen (9B is the closest current OpenRouter Qwen to the 7-8B target), full schema.
+[S1]
+model = "qwen/qwen3.5-9b"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+pipeline = "full"
+template = "prompts/base.txt"
+price_in_per_m = 0.075
+price_out_per_m = 0.111
+use_evidence = true
+extra_body = { reasoning = { enabled = false } }
+
+# S2: same small model, schema linking (relevant tables + matched sample values only).
+[S2]
+model = "qwen/qwen3.5-9b"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+pipeline = "linked"
+template = "prompts/base.txt"
+price_in_per_m = 0.075
+price_out_per_m = 0.111
+use_evidence = true
+extra_body = { reasoning = { enabled = false } }
+
+# S3: S2 plus one self-correction retry when the SQL errors.
+[S3]
+model = "qwen/qwen3.5-9b"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+pipeline = "linked_retry"
+template = "prompts/base.txt"
+retry_template = "prompts/retry.txt"
+price_in_per_m = 0.075
+price_out_per_m = 0.111
+use_evidence = true
+extra_body = { reasoning = { enabled = false } }
+
+# S4: strong hosted model, same pipeline as S1.
+[S4]
+model = "deepseek/deepseek-v3.2"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+pipeline = "full"
+template = "prompts/base.txt"
+price_in_per_m = 0.28
+price_out_per_m = 0.42
+use_evidence = true
+extra_body = { reasoning = { enabled = false } }

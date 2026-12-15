@@ -49,6 +49,7 @@ class OpenAICompatClient:
         max_retries: int = 5,
         transport: httpx.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        extra_body: dict | None = None,
     ) -> None:
         key = os.environ.get(api_key_env, "")
         if not key:
@@ -61,11 +62,13 @@ class OpenAICompatClient:
         self._temperature = temperature
         self._max_tokens = max_tokens
         self._max_retries = max_retries
+        self._extra_body = dict(extra_body or {})
         self._sleep = sleep
         self._http = httpx.Client(transport=transport, timeout=timeout_s)
 
     def complete(self, prompt: str) -> tuple[str, Usage]:
         body = {
+            **self._extra_body,  # provider options such as reasoning; the fields below win
             "model": self._model,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": self._temperature,
