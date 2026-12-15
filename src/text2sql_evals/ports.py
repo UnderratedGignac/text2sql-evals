@@ -14,6 +14,14 @@ from text2sql_evals.core.types import (
 )
 
 
+class MissingApiKey(Exception):
+    """The environment variable holding the API key is unset or empty."""
+
+
+class ModelCallFailed(Exception):
+    """A model call failed after retries. The case is left pending, never scored wrong."""
+
+
 @runtime_checkable
 class ModelClient(Protocol):
     def complete(self, prompt: str) -> tuple[str, Usage]: ...
