@@ -1,0 +1,52 @@
+# Zero-cost setups: S1-S3 on one OpenRouter ":free" model. Use with `t2s run --setups setups.free.toml`.
+#
+# Checked against the public OpenRouter model list on 2026-12-15. A key with no purchased credits
+# can only call ":free" models (a paid model returns an error instead of charging).
+#
+# Limits that shape what is practical (https://openrouter.ai/docs/api-reference/limits):
+#   - under 10 credits purchased: 20 requests per minute and 50 requests per DAY, per account.
+#   - 10 or more credits purchased: 1,000 requests per day (that is a purchase, so not used here).
+# One S1/S2 case is one request, so the 50-question CI slice is one run per day at best and a
+# 429 or retry eats into the same 50. The full 550-case runs of the plan are out of reach.
+#
+# Free models change or disappear without notice, and results are NOT comparable with
+# setups.toml (different model, no S4). Keep them out of the headline results table.
+#
+# google/gemma-4-26b-a4b-it:free is the small-model stand-in (about 4B active parameters).
+# `extra_body` asks OpenRouter to switch reasoning off; unverified until a real call.
+#
+# `template` / `retry_template` are paths relative to this file.
+
+[S1]
+model = "google/gemma-4-26b-a4b-it:free"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+pipeline = "full"
+template = "prompts/base.txt"
+price_in_per_m = 0.0
+price_out_per_m = 0.0
+use_evidence = true
+extra_body = { reasoning = { enabled = false } }
+
+[S2]
+model = "google/gemma-4-26b-a4b-it:free"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+pipeline = "linked"
+template = "prompts/base.txt"
+price_in_per_m = 0.0
+price_out_per_m = 0.0
+use_evidence = true
+extra_body = { reasoning = { enabled = false } }
+
+[S3]
+model = "google/gemma-4-26b-a4b-it:free"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+pipeline = "linked_retry"
+template = "prompts/base.txt"
+retry_template = "prompts/retry.txt"
+price_in_per_m = 0.0
+price_out_per_m = 0.0
+use_evidence = true
+extra_body = { reasoning = { enabled = false } }
