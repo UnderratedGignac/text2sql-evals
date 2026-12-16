@@ -11,8 +11,12 @@ _TAG = r"(?:think|thought)"
 _THINK_BLOCK = re.compile(rf"<{_TAG}>.*?</{_TAG}>", re.DOTALL | re.IGNORECASE)
 _THINK_OPEN_UNCLOSED = re.compile(rf"<{_TAG}>.*\Z", re.DOTALL | re.IGNORECASE)
 _THINK_LONE_CLOSE = re.compile(rf"\A.*?</{_TAG}>", re.DOTALL | re.IGNORECASE)
+# Fence opener: a language word then a newline, or `sql` with the query on the same line.
+_OPEN = r"```[ \t]*(?:\w*[ \t]*\r?\n|(?:sql|sqlite)\b[ \t]*)?"
 # A closed fence, or an unclosed one at the end of the text (truncated reply).
-_FENCE = re.compile(r"```[ \t]*\w*[ \t]*\r?\n(.*?)(?:```|\Z)", re.DOTALL)
+_FENCE = re.compile(_OPEN + r"(.*?)(?:```|\Z)", re.DOTALL | re.IGNORECASE)
+# Closed fences only: what the fallback may take from anywhere in the reply.
+_CLOSED_FENCE = re.compile(_OPEN + r"(.*?)```", re.DOTALL | re.IGNORECASE)
 # SELECT, or WITH followed by `name AS` (so the prose word "with" does not start a query).
 _SQL_START = re.compile(r"\bSELECT\b|\bWITH\s+(?:RECURSIVE\s+)?\S+\s+AS\b", re.IGNORECASE)
 
@@ -47,17 +51,28 @@ def render_retry(template: str, base_prompt: str, sql: str, error: str) -> str:
     return _fill(template, {"base_prompt": base_prompt, "sql": sql, "error": error})
 
 
-def extract_sql(text: str) -> str:
-    """Pull the SQL out of model text: drops reasoning, prefers the last fenced block."""
-    text = _THINK_BLOCK.sub("", text)
-    text = _THINK_OPEN_UNCLOSED.sub("", text)
-    text = _THINK_LONE_CLOSE.sub("", text)
-    fences = _FENCE.findall(text)
-    if fences:
-        candidate = fences[-1]
-    else:
-        start = _SQL_START.search(text)
-        if start is None:
-            return ""
-        candidate = text[start.start() :]
+def _clean(candidate: str) -> str:
     return candidate.strip().rstrip(";").strip()
+
+
+def extract_sql(text: str) -> str:
+    """Pull the SQL out of model text: drops reasoning, prefers the last fenced block.
+
+    When the answer part holds no SQL (a reasoning tag that never closed, or a query written
+    only inside the tags), the last closed fenced block anywhere in the reply is used instead.
+    Unfenced prose and unfinished blocks are never taken from reasoning, so a reply cut off
+    mid-thought stays empty and is reported as truncated.
+    """
+    answer = _THINK_BLOCK.sub("", text)
+    answer = _THINK_OPEN_UNCLOSED.sub("", answer)
+    answer = _THINK_LONE_CLOSE.sub("", answer)
+    fences = _FENCE.findall(answer)
+    if fences:
+        sql = _clean(fences[-1])
+    else:
+        start = _SQL_START.search(answer)
+        sql = _clean(answer[start.start() :]) if start else ""
+    if sql:
+        return sql
+    closed = _CLOSED_FENCE.findall(text)
+    return _clean(closed[-1]) if closed else ""

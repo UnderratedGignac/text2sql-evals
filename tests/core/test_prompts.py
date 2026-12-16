@@ -118,3 +118,36 @@ def test_extract_ignores_sql_inside_thought_tags():
 def test_extract_drops_an_unclosed_thought_block():
     text = "SELECT 2 FROM t\n<thought>should I add LIMIT? SELECT 3"
     assert extract_sql(text) == "SELECT 2 FROM t"
+
+
+# Replies that hold a finished SQL block, but where stripping the reasoning left no SQL.
+# Each used to come back empty and was scored as a guard rejection, not as the model's answer.
+
+
+def test_extract_recovers_sql_from_a_thought_that_never_closes():
+    text = "<thought>Join orders to customers.\n```sql\nSELECT a FROM t;\n```"
+    assert extract_sql(text) == "SELECT a FROM t"
+
+
+def test_extract_recovers_sql_written_only_inside_the_thought():
+    text = "<thought>Final query:\n```sql\nSELECT a FROM t\n```</thought>\nDone."
+    assert extract_sql(text) == "SELECT a FROM t"
+
+
+def test_extract_recovers_sql_before_a_stray_closing_tag():
+    text = "```sql\nSELECT a FROM t\n```\n</thought>"
+    assert extract_sql(text) == "SELECT a FROM t"
+
+
+def test_extract_one_line_fence_drops_the_backticks():
+    assert extract_sql("```sql SELECT a FROM t```") == "SELECT a FROM t"
+
+
+def test_extract_fallback_ignores_unfenced_sql_in_reasoning():
+    # Prose inside the reasoning is a draft, not an answer.
+    assert extract_sql("<thought>maybe SELECT 99 FROM nowhere</thought>I am not sure.") == ""
+
+
+def test_extract_reply_cut_off_inside_reasoning_stays_empty():
+    # An unfinished block must stay empty so the runner can label the reply as truncated.
+    assert extract_sql("<thought>Draft:\n```sql\nSELECT a FROM") == ""
