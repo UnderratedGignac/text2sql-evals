@@ -9,14 +9,15 @@ latency, cost and failure categories. A CI gate blocks regressions.
 
 ## Status
 
-The harness is built and tested (`uv run pytest`). **The first full runs have not been made
-yet**, so the results table below is empty on purpose. Nothing here is a claim until a run folder
-backs it.
+The harness is built and tested (`uv run pytest`). **Full runs on the free Gemma setup
+(`setups.gemini.toml`) are in progress**, so the results table below is still empty on purpose.
+It fills in once those runs finish and the payments gold queries are reviewed. Nothing here is a
+claim until a run folder backs it.
 
 Two alternative setups files exist for people without a paid key: `setups.free.toml` (an
 OpenRouter `:free` model, 50 requests per day) and `setups.gemini.toml` (a Gemini model through
 Google's OpenAI-compatible endpoint). Both use different models from `setups.toml`, so their
-numbers are not comparable with the table below. Neither has been run yet.
+numbers are not comparable with the table below.
 
 ## Results
 
