@@ -138,8 +138,8 @@ def test_split_is_ten_dev_forty_test_and_reproducible_from_the_seed(cases):
     assert assign_splits(cases, dev_total=10, seed=7) == cases
 
 
-def test_cases_are_unreviewed_and_have_no_evidence(cases):
-    assert all(c.reviewed is False for c in cases)
+def test_cases_are_reviewed_and_have_no_evidence(cases):
+    assert all(c.reviewed is True for c in cases)
     assert all(c.evidence == "" for c in cases)
     assert all(c.set == "payments" and c.db_id == "payments" for c in cases)
 

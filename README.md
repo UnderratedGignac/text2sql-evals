@@ -11,8 +11,7 @@ latency, cost and failure categories. A CI gate blocks regressions.
 
 The harness is built and tested (`uv run pytest`). **Full runs on the free Gemma setup
 (`setups.gemini.toml`) are in progress**, so the results table below is still empty on purpose.
-It fills in once those runs finish and the payments gold queries are reviewed. Nothing here is a
-claim until a run folder backs it.
+It fills in once those runs finish. Nothing here is a claim until a run folder backs it.
 
 Two alternative setups files exist for people without a paid key: `setups.free.toml` (an
 OpenRouter `:free` model, 50 requests per day) and `setups.gemini.toml` (a Gemini model through
@@ -60,8 +59,10 @@ one sample per question, reasoning switched off, and go through OpenRouter.
   seeded generator ([`generator.py`](src/text2sql_evals/payments/generator.py)), with deliberate
   dirt: NULL categories, three currencies, reversed payments, refunds, billing mismatches. 50
   questions in plain business English with gold SQL, split 10 dev / 40 test.
-  **The questions are drafts: each gold query must be reviewed by a person and its `reviewed`
-  flag set before any published run.** Reports show the count of unreviewed cases.
+  All 50 gold queries were reviewed on 2026-12-16 and their `reviewed` flags set: each was run
+  and checked against its question for ties under `LIMIT`, NULL handling, duplicate customer
+  names, values at filter thresholds, and the treatment of reversed and refunded payments. None
+  needed a change. Reports show the count of unreviewed cases.
 
 Prompts are tuned on the dev split only. Published numbers come from the test split.
 
@@ -92,7 +93,7 @@ Prompts are tuned on the dev split only. Published numbers come from the test sp
   *The baseline is not calibrated yet. A first calibration (2026-12-15) was discarded: it was built
   while empty and truncated model replies were being scored as wrong answers (fixed in
   `e9d545c`). Until `baselines/ci.json` exists the gate is skipped. Calibrate it with the fixed
-  harness, after the payments gold queries are reviewed.*
+  harness.*
 
 ## Limitations
 
